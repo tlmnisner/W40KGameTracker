@@ -33,9 +33,12 @@ const state = {
 };
 
 /* DOM, notifications, and API helpers */
-const base = () => {
-  return "http://127.0.0.1:8000";
-};
+// The API is same-origin under /api in production (Caddy proxies it to
+// uvicorn) and lives on port 8000 during local development via src/init.py.
+const base = () =>
+  location.hostname === "localhost" || location.hostname === "127.0.0.1"
+    ? "http://127.0.0.1:8000"
+    : "/api";
 
 function toast(m, err) {
   const t = $("#toast");
@@ -60,10 +63,14 @@ function esc(s) {
 // Centralize JSON and multipart requests and normalize API errors.
 async function api(method, path, body) {
   let r;
+  const headers = {};
+  if (body) headers["Content-Type"] = "application/json";
+  const token = localStorage.getItem("w40k_token");
+  if (token) headers["Authorization"] = "Bearer " + token;
   try {
     r = await fetch(base() + path, {
       method,
-      headers: body ? { "Content-Type": "application/json" } : {},
+      headers,
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch (e) {
@@ -72,6 +79,12 @@ async function api(method, path, body) {
         base() +
         ". Check that the server is running and allows CORS from this page.",
     );
+  }
+  if (r.status === 401 && localStorage.getItem("w40k_token")) {
+    // Token expired or invalid — clear it and force re-login.
+    localStorage.removeItem("w40k_token");
+    showLogin();
+    throw new Error("Session expired. Please log in again.");
   }
   if (r.status === 204) return null;
   const txt = await r.text();
@@ -850,14 +863,22 @@ document
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 
 // Download the backend's export response without changing its JSON contents.
-$("#exportGames").onclick = () => {
+$("#exportGames").onclick = guard(async () => {
+  const token = localStorage.getItem("w40k_token");
+  const r = await fetch(base() + "/games/export", {
+    headers: token ? { Authorization: "Bearer " + token } : {},
+  });
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  link.href = `${base()}/games/export`;
+  link.href = url;
   link.download = "export.json";
   document.body.appendChild(link);
   link.click();
   link.remove();
-};
+  URL.revokeObjectURL(url);
+});
 
 // Let the user choose an exported JSON file and send it to the import endpoint.
 $("#importGames").onclick = () => $("#importFile").click();
@@ -883,5 +904,107 @@ $("#importFile").addEventListener("change", async (event) => {
   }
 });
 
-renderMain();
-loadGames();
+/* Authentication */
+function showLogin() {
+  $("#app").style.display = "none";
+  $("#loginView").style.display = "flex";
+}
+
+function showApp(username) {
+  $("#loginView").style.display = "none";
+  $("#app").style.display = "grid";
+  $("#userName").textContent = username || "";
+  renderMain();
+  loadGames();
+}
+
+function logout(callServer) {
+  const token = localStorage.getItem("w40k_token");
+  localStorage.removeItem("w40k_token");
+  state.games = [];
+  state.sel = null;
+  state.results = false;
+  if (callServer !== false && token) {
+    fetch(base() + "/auth/logout", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token },
+    }).catch(() => { /* server may be down; local logout still applies */ });
+  }
+  showLogin();
+}
+
+// Switch between login and register tabs.
+$("#tabLogin").onclick = () => {
+  $("#tabLogin").classList.add("primary");
+  $("#tabRegister").classList.remove("primary");
+  $("#loginForm").style.display = "block";
+  $("#registerForm").style.display = "none";
+};
+$("#tabRegister").onclick = () => {
+  $("#tabRegister").classList.add("primary");
+  $("#tabLogin").classList.remove("primary");
+  $("#registerForm").style.display = "block";
+  $("#loginForm").style.display = "none";
+};
+
+$("#loginForm").addEventListener("submit", guard(async (e) => {
+  e.preventDefault();
+  const username = $("#l_user").value.trim();
+  const password = $("#l_pass").value;
+  try {
+    const res = await api("POST", "/auth/login", { username, password });
+    localStorage.setItem("w40k_token", res.access_token);
+    $("#l_pass").value = "";
+    showApp(username);
+    toast("Welcome, " + username);
+  } catch (err) {
+    toast("Login failed: " + err.message.replace(/^\d+\s*/, ""), true);
+  }
+}));
+
+$("#registerForm").addEventListener("submit", guard(async (e) => {
+  e.preventDefault();
+  const username = $("#r_user").value.trim();
+  const password = $("#r_pass").value;
+  const password2 = $("#r_pass2").value;
+  if (password !== password2) {
+    toast("Passwords do not match", true);
+    return;
+  }
+  try {
+    await api("POST", "/auth/register", { username, password });
+  } catch (err) {
+    toast("Registration failed: " + err.message.replace(/^\d+\s*/, ""), true);
+    return;
+  }
+  // Auto-login after successful registration.
+  try {
+    const res = await api("POST", "/auth/login", { username, password });
+    localStorage.setItem("w40k_token", res.access_token);
+    $("#r_pass").value = "";
+    $("#r_pass2").value = "";
+    showApp(username);
+    toast("Account created. Welcome, " + username);
+  } catch (err) {
+    toast("Registered, but auto-login failed. Please log in.", true);
+    $("#tabLogin").click();
+    $("#l_user").value = username;
+  }
+}));
+
+$("#logoutBtn").onclick = () => logout(true);
+
+// On page load: if a token exists, verify it and show the app.
+(async () => {
+  const token = localStorage.getItem("w40k_token");
+  if (!token) {
+    showLogin();
+    return;
+  }
+  try {
+    const me = await api("GET", "/auth/me");
+    showApp(me.username);
+  } catch (e) {
+    showLogin();
+  }
+})();

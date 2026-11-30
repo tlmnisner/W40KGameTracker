@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="app">
+<div class="app" id="app" style="display:none">
   <aside>
     <div class="side-head">
       <h1>WH40k Game Tracker</h1>
@@ -18,11 +18,42 @@
         <button type="button" id="importGames">Import games</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
+      <div class="user-bar">
+        <span id="userName"></span>
+        <button type="button" id="logoutBtn" class="link">Log out</button>
+      </div>
     </div>
     <div id="list"></div>
     <div class="side-foot"><button class="primary" id="newGame" style="width:100%">New game</button></div>
   </aside>
   <main id="main"></main>
+</div>
+
+<div id="loginView">
+  <div class="login-card">
+    <h1>WH40k Game Tracker</h1>
+    <p class="tag">There is only war</p>
+    <div class="login-tabs">
+      <button type="button" id="tabLogin" class="primary">Log in</button>
+      <button type="button" id="tabRegister">Register</button>
+    </div>
+    <form id="loginForm">
+      <label for="l_user">Username</label>
+      <input id="l_user" autocomplete="username" required minlength="3" maxlength="50">
+      <label for="l_pass">Password</label>
+      <input id="l_pass" type="password" autocomplete="current-password" required minlength="10" maxlength="128">
+      <button type="submit" class="primary" style="width:100%;margin-top:18px">Log in</button>
+    </form>
+    <form id="registerForm" style="display:none">
+      <label for="r_user">Username</label>
+      <input id="r_user" autocomplete="username" required minlength="3" maxlength="50">
+      <label for="r_pass">Password (min. 10 characters)</label>
+      <input id="r_pass" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+      <label for="r_pass2">Repeat password</label>
+      <input id="r_pass2" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+      <button type="submit" class="primary" style="width:100%;margin-top:18px">Register</button>
+    </form>
+  </div>
 </div>
 
 <dialog id="gameDlg"><form method="dialog" id="gameForm">

@@ -1,9 +1,10 @@
-from fastapi import APIRouter
-from fastapi import HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response
 from uuid import UUID
 
+from db_models import User
 from models import Game, GameCreate, GameUpdate
+from services.auth_service import get_current_user
 from services.game_service import (
     create_game as create_game_service,
     get_game as get_game_service,
@@ -20,13 +21,13 @@ router = APIRouter(prefix="/games", tags=["games"])
 
 
 @router.get("/", response_model=list[Game])
-async def get_games() -> list[Game]:
-    return get_games_service()
+async def get_games(user: User = Depends(get_current_user)) -> list[Game]:
+    return get_games_service(user)
 
 
 @router.get("/export", response_class=Response)
-async def export_games() -> Response:
-    games = get_games_service()
+async def export_games(user: User = Depends(get_current_user)) -> Response:
+    games = get_games_service(user)
     content = export_games_service(games)
 
     return Response(
@@ -39,9 +40,9 @@ async def export_games() -> Response:
 
 
 @router.post("/import", response_model=list[Game], status_code=status.HTTP_201_CREATED)
-async def import_games(games_data: list[Game]) -> list[Game]:
+async def import_games(games_data: list[Game], user: User = Depends(get_current_user)) -> list[Game]:
     try:
-        return import_games_service(games_data)
+        return import_games_service(games_data, user)
     except ValueError as error:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -50,10 +51,9 @@ async def import_games(games_data: list[Game]) -> list[Game]:
 
 
 @router.get("/{game_id}", response_model=Game)
-async def get_game(game_id: UUID) -> Game:
+async def get_game(game_id: UUID, user: User = Depends(get_current_user)) -> Game:
     try:
-        return get_game_service(game_id)
-    # failed game_id lookup
+        return get_game_service(game_id, user)
     except LookupError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -62,14 +62,14 @@ async def get_game(game_id: UUID) -> Game:
 
 
 @router.post("/", response_model=Game, status_code=status.HTTP_201_CREATED)
-async def create_game(game_data: GameCreate) -> Game:
-    return create_game_service(game_data)
+async def create_game(game_data: GameCreate, user: User = Depends(get_current_user)) -> Game:
+    return create_game_service(game_data, user)
 
 
 @router.patch("/{game_id}", response_model=Game)
-async def update_game(game_id: UUID, game_data: GameUpdate) -> Game:
+async def update_game(game_id: UUID, game_data: GameUpdate, user: User = Depends(get_current_user)) -> Game:
     try:
-        return update_game_service(game_id, game_data)
+        return update_game_service(game_id, game_data, user)
     except LookupError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -78,9 +78,9 @@ async def update_game(game_id: UUID, game_data: GameUpdate) -> Game:
 
 
 @router.delete("/{game_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_game(game_id: UUID) -> None:
+async def delete_game(game_id: UUID, user: User = Depends(get_current_user)) -> None:
     try:
-        delete_game_service(game_id)
+        delete_game_service(game_id, user)
     except LookupError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

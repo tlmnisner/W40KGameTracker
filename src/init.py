@@ -35,7 +35,8 @@ def main() -> None:
         (
             "frontend",
             FRONTEND_DIR,
-            [sys.executable, "-m", "uvicorn", "main:app", "--port", "8080"],
+            #[sys.executable, "-m", "uvicorn", "main:app", "--port", "8080"],
+            [sys.executable, "-m", "uvicorn", "main:app", "--port", "8080", "--log-config", str(BACKEND_DIR / "log_config.json")],
         ),
     ]
 
