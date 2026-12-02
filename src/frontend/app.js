@@ -81,9 +81,9 @@ async function api(method, path, body) {
     );
   }
   if (r.status === 401 && localStorage.getItem("w40k_token")) {
-    // Token expired or invalid — clear it and force re-login.
+    // Token expired or invalid — clear it and send the user to the login page.
     localStorage.removeItem("w40k_token");
-    showLogin();
+    location.href = "login.html";
     throw new Error("Session expired. Please log in again.");
   }
   if (r.status === 204) return null;
@@ -905,13 +905,7 @@ $("#importFile").addEventListener("change", async (event) => {
 });
 
 /* Authentication */
-function showLogin() {
-  $("#app").style.display = "none";
-  $("#loginView").style.display = "flex";
-}
-
 function showApp(username) {
-  $("#loginView").style.display = "none";
   $("#app").style.display = "grid";
   $("#userName").textContent = username || "";
   renderMain();
@@ -930,81 +924,22 @@ function logout(callServer) {
       headers: { Authorization: "Bearer " + token },
     }).catch(() => { /* server may be down; local logout still applies */ });
   }
-  showLogin();
+  location.href = "login.html";
 }
-
-// Switch between login and register tabs.
-$("#tabLogin").onclick = () => {
-  $("#tabLogin").classList.add("primary");
-  $("#tabRegister").classList.remove("primary");
-  $("#loginForm").style.display = "block";
-  $("#registerForm").style.display = "none";
-};
-$("#tabRegister").onclick = () => {
-  $("#tabRegister").classList.add("primary");
-  $("#tabLogin").classList.remove("primary");
-  $("#registerForm").style.display = "block";
-  $("#loginForm").style.display = "none";
-};
-
-$("#loginForm").addEventListener("submit", guard(async (e) => {
-  e.preventDefault();
-  const username = $("#l_user").value.trim();
-  const password = $("#l_pass").value;
-  try {
-    const res = await api("POST", "/auth/login", { username, password });
-    localStorage.setItem("w40k_token", res.access_token);
-    $("#l_pass").value = "";
-    showApp(username);
-    toast("Welcome, " + username);
-  } catch (err) {
-    toast("Login failed: " + err.message.replace(/^\d+\s*/, ""), true);
-  }
-}));
-
-$("#registerForm").addEventListener("submit", guard(async (e) => {
-  e.preventDefault();
-  const username = $("#r_user").value.trim();
-  const password = $("#r_pass").value;
-  const password2 = $("#r_pass2").value;
-  if (password !== password2) {
-    toast("Passwords do not match", true);
-    return;
-  }
-  try {
-    await api("POST", "/auth/register", { username, password });
-  } catch (err) {
-    toast("Registration failed: " + err.message.replace(/^\d+\s*/, ""), true);
-    return;
-  }
-  // Auto-login after successful registration.
-  try {
-    const res = await api("POST", "/auth/login", { username, password });
-    localStorage.setItem("w40k_token", res.access_token);
-    $("#r_pass").value = "";
-    $("#r_pass2").value = "";
-    showApp(username);
-    toast("Account created. Welcome, " + username);
-  } catch (err) {
-    toast("Registered, but auto-login failed. Please log in.", true);
-    $("#tabLogin").click();
-    $("#l_user").value = username;
-  }
-}));
 
 $("#logoutBtn").onclick = () => logout(true);
 
-// On page load: if a token exists, verify it and show the app.
+// On page load: without a valid token, go to the login page.
 (async () => {
   const token = localStorage.getItem("w40k_token");
   if (!token) {
-    showLogin();
+    location.href = "login.html";
     return;
   }
   try {
     const me = await api("GET", "/auth/me");
     showApp(me.username);
   } catch (e) {
-    showLogin();
+    location.href = "login.html";
   }
 })();

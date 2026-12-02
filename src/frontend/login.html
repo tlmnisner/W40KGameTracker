@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WH40k Game Tracker — Log in</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="loginView">
+  <div class="login-card">
+    <h1>WH40k Game Tracker</h1>
+    <p class="tag">There is only war</p>
+    <div class="login-tabs">
+      <button type="button" id="tabLogin" class="primary">Log in</button>
+      <button type="button" id="tabRegister">Register</button>
+    </div>
+    <form id="loginForm">
+      <label for="l_user">Username</label>
+      <input id="l_user" autocomplete="username" required minlength="3" maxlength="50">
+      <label for="l_pass">Password</label>
+      <input id="l_pass" type="password" autocomplete="current-password" required minlength="10" maxlength="128">
+      <button type="submit" class="primary" style="width:100%;margin-top:18px">Log in</button>
+    </form>
+    <form id="registerForm" style="display:none">
+      <label for="r_user">Username</label>
+      <input id="r_user" autocomplete="username" required minlength="3" maxlength="50">
+      <label for="r_pass">Password (min. 10 characters)</label>
+      <input id="r_pass" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+      <label for="r_pass2">Repeat password</label>
+      <input id="r_pass2" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+      <button type="submit" class="primary" style="width:100%;margin-top:18px">Register</button>
+    </form>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script src="login.js"></script>
+</body>
+</html>
