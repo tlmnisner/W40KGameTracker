@@ -159,6 +159,8 @@ input[type=number]{font-size:20px}
 .login-tabs button{flex:1}
 .user-bar{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--gold-d)}
 .user-bar span{font-family:"Cinzel",serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+#logoutBtn{border:2px solid var(--gold-d);background:transparent;color:var(--mute);padding:4px 12px;font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;transition:background .1s,color .1s,border-color .1s}
+#logoutBtn:hover{background:var(--red);border-color:var(--red-t);color:#fff}
 
 @media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{border-right:0;border-bottom:4px solid var(--gold-d);max-height:44vh}.head h2{font-size:28px}}
 @media(max-width:620px){.vs{grid-template-columns:1fr}.vs i{justify-content:center;padding:6px}.vs>.b{text-align:left;border-right-width:3px;border-left-width:12px}}
