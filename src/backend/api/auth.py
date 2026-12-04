@@ -8,6 +8,7 @@ from services.auth_service import (
     get_current_user,
     register_user,
 )
+from services.rate_limiter import rate_limit
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -17,7 +18,10 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
 )
-async def register(user_data: UserRegister) -> UserResponse:
+async def register(
+    user_data: UserRegister,
+    _: None = Depends(rate_limit(max_requests=5, window_seconds=60)),
+) -> UserResponse:
     try:
         return register_user(user_data)
     except ValueError as error:
@@ -28,7 +32,10 @@ async def register(user_data: UserRegister) -> UserResponse:
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(user_data: UserLogin) -> TokenResponse:
+async def login(
+    user_data: UserLogin,
+    _: None = Depends(rate_limit(max_requests=5, window_seconds=60)),
+) -> TokenResponse:
     if not authenticate_user(user_data):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
